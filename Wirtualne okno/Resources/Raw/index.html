@@ -20,108 +20,205 @@
 </head>
 <body>
     <script>
+        // ==========================================
+        // KONFIGURACJA SCENY I RENDERERA
+        // ==========================================
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x111111);
+        scene.background = new THREE.Color(0x14181f);
 
-        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 0, 0);
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         document.body.appendChild(renderer.domElement);
 
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        // ==========================================
+        // OŚWIETLENIE
+        // ==========================================
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
         scene.add(ambientLight);
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-        dirLight.position.set(0, 20, 10);
+
+        const dirLight = new THREE.DirectionalLight(0xfff5e6, 0.9);
+        dirLight.position.set(6, 12, 6);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
         scene.add(dirLight);
 
         // ==========================================
-        // 1. LEWITUJĄCA RAMKA (Podniesiona i pomniejszona)
+        // 1. RAMKA OKNA (na płaszczyźnie z = 0)
         // ==========================================
+        const WINDOW_HEIGHT = 10;
+        let windowWidth = WINDOW_HEIGHT * (window.innerWidth / window.innerHeight);
+
         const frameGroup = new THREE.Group();
-        // Podniesienie całej ramki w osi Y (było 0, jest 1.5)
-        frameGroup.position.set(0, 1.5, -15);
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x3a3f47, roughness: 0.6, metalness: 0.2 });
 
-        const frameMaterial = new THREE.MeshLambertMaterial({ color: 0x888888 });
+        function buildFrame() {
+            while (frameGroup.children.length > 0) {
+                frameGroup.remove(frameGroup.children[0]);
+            }
 
-        // Zmniejszone wymiary
-        const fw = 8.0;  // szerokość (było 10)
-        const fh = 5.5;  // wysokość (było 8)
-        const ft = 0.4;  // grubość (było 0.5)
+            const fw = windowWidth * 0.92;
+            const fh = WINDOW_HEIGHT * 0.92;
+            const ft = 0.45; // grubość ramki
 
-        const topF = new THREE.Mesh(new THREE.BoxGeometry(fw + ft * 2, ft, ft), frameMaterial);
-        topF.position.set(0, fh / 2 + ft / 2, 0);
-        frameGroup.add(topF);
+            const topF = new THREE.Mesh(new THREE.BoxGeometry(fw + ft * 2, ft, ft), frameMat);
+            topF.position.set(0, fh / 2 + ft / 2, -0.2);
 
-        const botF = new THREE.Mesh(new THREE.BoxGeometry(fw + ft * 2, ft, ft), frameMaterial);
-        botF.position.set(0, -fh / 2 - ft / 2, 0);
-        frameGroup.add(botF);
+            const botF = new THREE.Mesh(new THREE.BoxGeometry(fw + ft * 2, ft, ft), frameMat);
+            botF.position.set(0, -fh / 2 - ft / 2, -0.2);
 
-        const leftF = new THREE.Mesh(new THREE.BoxGeometry(ft, fh, ft), frameMaterial);
-        leftF.position.set(-fw / 2 - ft / 2, 0, 0);
-        frameGroup.add(leftF);
+            const leftF = new THREE.Mesh(new THREE.BoxGeometry(ft, fh, ft), frameMat);
+            leftF.position.set(-fw / 2 - ft / 2, 0, -0.2);
 
-        const rightF = new THREE.Mesh(new THREE.BoxGeometry(ft, fh, ft), frameMaterial);
-        rightF.position.set(fw / 2 + ft / 2, 0, 0);
-        frameGroup.add(rightF);
+            const rightF = new THREE.Mesh(new THREE.BoxGeometry(ft, fh, ft), frameMat);
+            rightF.position.set(fw / 2 + ft / 2, 0, -0.2);
 
+            frameGroup.add(topF, botF, leftF, rightF);
+        }
+        buildFrame();
         scene.add(frameGroup);
 
         // ==========================================
-        // 2. MIASTO W TLE
+        // 2. WNĘTRZE ZA OKNEM (ściany dające poczucie głębi)
         // ==========================================
-        const cityGroup = new THREE.Group();
-        cityGroup.position.set(0, -2, -25);
+        const roomMat = new THREE.MeshStandardMaterial({ color: 0x222730, roughness: 0.9, side: THREE.BackSide });
+        const room = new THREE.Mesh(new THREE.BoxGeometry(24, 16, 20), roomMat);
+        room.position.set(0, 0, -10);
+        room.receiveShadow = true;
+        scene.add(room);
 
-        const objectMaterial = new THREE.MeshLambertMaterial({ color: 0x228B22 });
-        for (let i = 0; i < 40; i++) {
-            const w = 1 + Math.random() * 2;
-            const h = 2 + Math.random() * 8;
-            const d = 1 + Math.random() * 2;
-            const cube = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), objectMaterial);
+        // ==========================================
+        // 3. STÓŁ ZA RAMKĄ
+        // ==========================================
+        const tableGroup = new THREE.Group();
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.7 });
 
-            cube.position.x = (Math.random() - 0.5) * 30;
-            cube.position.y = h / 2 - 2;
-            cube.position.z = -Math.random() * 20;
-            cityGroup.add(cube);
+        const tableTop = new THREE.Mesh(new THREE.BoxGeometry(11, 0.4, 6.5), woodMat);
+        tableTop.position.set(0, -2.2, -5.5);
+        tableTop.receiveShadow = true;
+        tableTop.castShadow = true;
+        tableGroup.add(tableTop);
+
+        const legGeo = new THREE.BoxGeometry(0.45, 5.5, 0.45);
+        const legPositions = [
+            [-4.8, -5.15, -2.8],
+            [4.8, -5.15, -2.8],
+            [-4.8, -5.15, -8.2],
+            [4.8, -5.15, -8.2]
+        ];
+        legPositions.forEach(([lx, ly, lz]) => {
+            const leg = new THREE.Mesh(legGeo, woodMat);
+            leg.position.set(lx, ly, lz);
+            leg.castShadow = true;
+            tableGroup.add(leg);
+        });
+
+        scene.add(tableGroup);
+
+        // ==========================================
+        // 4. KUBEK Z USZKIEM NA STOLE
+        // ==========================================
+        const mugGroup = new THREE.Group();
+        const ceramicOuterMat = new THREE.MeshStandardMaterial({ color: 0xd94e3b, roughness: 0.25, metalness: 0.05 });
+        const ceramicInnerMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.2, side: THREE.BackSide });
+        const coffeeMat = new THREE.MeshStandardMaterial({ color: 0x2b1810, roughness: 0.15 });
+
+        // Zewnętrzna ścianka kubka (otwarta od góry)
+        const outerWall = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.05, 2.5, 36, 1, true), ceramicOuterMat);
+        outerWall.castShadow = true;
+        outerWall.receiveShadow = true;
+        mugGroup.add(outerWall);
+
+        // Wewnętrzna ścianka kubka (jasna ceramika)
+        const innerWall = new THREE.Mesh(new THREE.CylinderGeometry(1.03, 0.93, 2.45, 36, 1, true), ceramicInnerMat);
+        innerWall.position.y = 0.02;
+        mugGroup.add(innerWall);
+
+        // Dno kubka
+        const bottom = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.12, 36), ceramicOuterMat);
+        bottom.position.y = -1.2;
+        bottom.castShadow = true;
+        mugGroup.add(bottom);
+
+        // Górna krawędź (rant)
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(1.09, 0.065, 16, 36), ceramicOuterMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 1.25;
+        mugGroup.add(rim);
+
+        // Kawa w środku
+        const coffee = new THREE.Mesh(new THREE.CircleGeometry(1.0, 32), coffeeMat);
+        coffee.rotation.x = -Math.PI / 2;
+        coffee.position.y = 0.85;
+        mugGroup.add(coffee);
+
+        // Uszko kubka (pół-torus)
+        const handle = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.14, 16, 32, Math.PI), ceramicOuterMat);
+        handle.rotation.z = -Math.PI / 2;
+        handle.position.set(1.05, 0.05, 0);
+        handle.castShadow = true;
+        mugGroup.add(handle);
+
+        // Ustawienie kubka na blacie (blat kończy się na y = -2.0)
+        mugGroup.position.set(-0.3, -0.75, -5.0);
+        mugGroup.rotation.y = -0.35; // lekki obrót, żeby uszko było dobrze widać w 3D
+        scene.add(mugGroup);
+
+        // ==========================================
+        // 5. PROJEKCJA ASYMETRYCZNA (OFF-AXIS)
+        // ==========================================
+        let eyeX = 0;
+        let eyeY = 0;
+        let eyeZ = 11.25; // domyślna odległość (z = 2.5 * 4.5)
+
+        function updateOffAxisProjection() {
+            const near = 0.5;
+            const far = 100.0;
+
+            camera.position.set(eyeX, eyeY, eyeZ);
+            camera.rotation.set(0, 0, 0);
+
+            const halfW = windowWidth / 2;
+            const halfH = WINDOW_HEIGHT / 2;
+
+            // Rzutowanie rogów wirtualnej szyby (z = 0) na płaszczyznę near
+            const left   = (-halfW - eyeX) * (near / eyeZ);
+            const right  = ( halfW - eyeX) * (near / eyeZ);
+            const bottom = (-halfH - eyeY) * (near / eyeZ);
+            const top    = ( halfH - eyeY) * (near / eyeZ);
+
+            camera.projectionMatrix.makePerspective(left, right, top, bottom, near, far);
+            camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
         }
 
-        const plane = new THREE.Mesh(
-            new THREE.PlaneGeometry(60, 60),
-            new THREE.MeshLambertMaterial({ color: 0x8B4513 })
-        );
-        plane.rotation.x = -Math.PI / 2;
-        plane.position.y = -2;
-        plane.position.z = -10;
-        cityGroup.add(plane);
-
-        scene.add(cityGroup);
-
-        // ==========================================
-        // 3. STEROWANIE KAMERĄ
-        // ==========================================
+        // Wywoływane z MainPage2.xaml.cs
         window.updateCameraPosition = function (x, y, z) {
-            camera.position.x = x * 10;
-            camera.position.y = -y * 8;
-            camera.position.z = (z - 2.5) * 2;
+            eyeX = x * 6.5;
+            eyeY = y * 5.0;
+            // Zabezpieczenie przed wejściem głową "w szybę" (min 2.0)
+            eyeZ = Math.max(2.0, z * 4.5);
 
-            camera.lookAt(camera.position.x, camera.position.y, -100);
+            updateOffAxisProjection();
         };
+
+        updateOffAxisProjection();
 
         function animate() {
             requestAnimationFrame(animate);
             renderer.render(scene, camera);
         }
-
         animate();
 
-        window.addEventListener('resize', onWindowResize, false);
-        function onWindowResize() {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
+        window.addEventListener('resize', () => {
+            windowWidth = WINDOW_HEIGHT * (window.innerWidth / window.innerHeight);
+            buildFrame();
             renderer.setSize(window.innerWidth, window.innerHeight);
-        }
+            updateOffAxisProjection();
+        });
     </script>
 </body>
 </html>
