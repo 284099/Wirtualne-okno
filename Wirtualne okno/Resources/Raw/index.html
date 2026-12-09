@@ -168,6 +168,22 @@
         mugGroup.rotation.y = -0.35; // lekki obrót, żeby uszko było dobrze widać w 3D
         scene.add(mugGroup);
 
+        // Kubek po lewej — środek dokładnie w płaszczyźnie ramki (z = -0.2)
+        const leftMug = mugGroup.clone();
+        leftMug.position.set(0, -0.75, -0.2);
+        scene.add(leftMug);
+
+        function updateLeftMugPosition() {
+            // Wewnętrzna lewa krawędź ramki to -windowWidth * 0.46; dodajemy promień kubka (~1.16) + odstęp
+            leftMug.position.x = Math.max(-3.5, -windowWidth * 0.46 + 1.5);
+        }
+        updateLeftMugPosition();
+
+        // Kubek po prawej — pomiędzy płaszczyzną oka a płaszczyzną ramki (0 < z < eyeZ)
+        const rightMug = mugGroup.clone();
+        rightMug.position.set(2.6, -0.75, 3.0);
+        scene.add(rightMug);
+
         // ==========================================
         // 5. PROJEKCJA ASYMETRYCZNA (OFF-AXIS)
         // ==========================================
@@ -186,10 +202,10 @@
             const halfH = WINDOW_HEIGHT / 2;
 
             // Rzutowanie rogów wirtualnej szyby (z = 0) na płaszczyznę near
-            const left   = (-halfW - eyeX) * (near / eyeZ);
-            const right  = ( halfW - eyeX) * (near / eyeZ);
+            const left = (-halfW - eyeX) * (near / eyeZ);
+            const right = (halfW - eyeX) * (near / eyeZ);
             const bottom = (-halfH - eyeY) * (near / eyeZ);
-            const top    = ( halfH - eyeY) * (near / eyeZ);
+            const top = (halfH - eyeY) * (near / eyeZ);
 
             camera.projectionMatrix.makePerspective(left, right, top, bottom, near, far);
             camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
@@ -197,7 +213,7 @@
 
         // Wywoływane z MainPage2.xaml.cs
         window.updateCameraPosition = function (x, y, z) {
-            eyeX = x * 6.5;
+            eyeX = -x * 6.5;
             eyeY = y * 5.0;
             // Zabezpieczenie przed wejściem głową "w szybę" (min 2.0)
             eyeZ = Math.max(2.0, z * 4.5);
@@ -216,6 +232,7 @@
         window.addEventListener('resize', () => {
             windowWidth = WINDOW_HEIGHT * (window.innerWidth / window.innerHeight);
             buildFrame();
+            updateLeftMugPosition();
             renderer.setSize(window.innerWidth, window.innerHeight);
             updateOffAxisProjection();
         });
