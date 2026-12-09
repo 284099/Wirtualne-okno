@@ -214,9 +214,8 @@
         // Wywoływane z MainPage2.xaml.cs
         window.updateCameraPosition = function (x, y, z) {
             eyeX = -x * 6.5;
-            eyeY = y * 5.0;
-            // Zabezpieczenie przed wejściem głową "w szybę" (min 2.0)
-            eyeZ = Math.max(2.0, z * 4.5);
+            eyeY = y * 4.0;
+            eyeZ = Math.max(12.0, z * 9.0); // bardziej realistyczna odległość od ekranu
 
             updateOffAxisProjection();
         };
