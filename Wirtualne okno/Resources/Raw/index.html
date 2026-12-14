@@ -213,7 +213,7 @@
 
         // Wywoływane z MainPage2.xaml.cs
         window.updateCameraPosition = function (x, y, z) {
-            eyeX = -x * 6.5;
+            eyeX = x * 6.5;
             eyeY = y * 4.0;
             eyeZ = Math.max(12.0, z * 9.0); // bardziej realistyczna odległość od ekranu
 
